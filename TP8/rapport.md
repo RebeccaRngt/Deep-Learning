@@ -1,0 +1,21 @@
+# RAPPORT TP8
+
+&nbsp;
+
+## Exercice 0 : Mise en place
+
+&nbsp;
+
+0.1) Sortie de ex0.sh
+python       3.10.21
+torch        2.14.1+cu130 | CUDA 13.0
+numpy        2.2.6
+faiss        1.14.3 | GPU : False
+tensorboard  2.20.0
+GPU          NVIDIA L4 | 23.7 Go
+CPU du job   4 | OMP_NUM_THREADS = 4
+ratings.dat  OK (/mnt/hdd/homes/jromero/tp8/ml-1m/ratings.dat)
+movies.dat   OK (/mnt/hdd/homes/jromero/tp8/ml-1m/movies.dat)
+users.dat    OK (/mnt/hdd/homes/jromero/tp8/ml-1m/users.dat)
+FAISS : top-10 identique à torch.topk pour 1.000 des requêtes (12.8 ms pour 1 000 requêtes)
+
