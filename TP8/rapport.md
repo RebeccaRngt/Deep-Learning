@@ -81,3 +81,88 @@ Le modèle de popularité obtient:
 On remarque que le modèle recommande uniquement des flms populaires (pct_popular = 1.0). Il utilise donc une toute petite partie du catalogue et favorise fortement les films connus
 
 &nbsp;
+
+## Exercice 3 : Two-Tower, négatifs in-batch et FAISS
+
+&nbsp;
+
+3.1)
+Les 5 tests les résultats suivants:
+- Utilisateur = film : 0,0492. La perte est très faible, car les vecteurs des utiilisateurs et des films sont très identiques. Le modèle reconnaîte donc facilement les bons films
+- Vecteurs indépendants : 6,9315. La perte est supérieure à log(B), car les vecteurs sont aléatoires et ne permettent pas de reconnaître le bon film. La prédiction est donc presque impossible
+- Tous égaux : 6,2383. La perte est égale à log(B), car tous les films ont le même score. Le modèle ne peut pas faire différence
+- Un film deux fois : 0. La perte est nulle, car les deux films sont identiques. Il n'y a donc aucune difficulté à les reconnaître
+- LogQ uniforme : 0,0492. Le résultat est identique au prelier test, car la correction ne change rien lorsque les probabilités sont uniformes
+
+&nbsp;
+
+3.2)
+Voici les résultats des 4 modèles testés
+
+| Modèle | R@10 | NDCG@10 | R@20 | NDCG@20 | HR@10 |
+| ----- | :---: | :---: | :---: | :---: | :---: |
+| Popularité | 0,0353 | 0,0173 | 0,0636 | 0,0244 | 0,4363 |
+| sm | 0,0434 | 0,0204 | 0,0808 | 0,0297 | 0,5205 |
+| sm-logq | 0,0709 | 0,0394 | 0,1387 | 0,0544 | 0,7008 |
+| sm-logq-feat | 0,0823 | 0,0409 | 0,1386 | 0,0551 | 0,6644 |
+| sm-logq-t05 | 0,0775 | 0,0375 | 0,1358 | 0,0521 | 0,6656 |
+
+
+| Modèle | Pop. moyenne | Couverture | GAP N | GAP D | GAP B | Meilleure époque | Durée (min) |
+| ----- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Popularité | 0,4163 | 5,34% | 2,8355 | &,6637 | 1,0338 | - | - |
+| sm | 0,0493 | 99,57% | -0,8794 | -0,7393 | -0,4652 | 5 | 0,39 |
+| sm-logq | 0,1948 | 56,26% | 0,1339 | 0,2549 | 0,2732 | 16 | 0,33 |
+| sm-logq-feat | 0,1927 | 58,20% | 0,1411 | 0,2396 | 0,2523 | 20 | 0,54 |
+| sm-logq-t05 | 0,1814 | 66,03% | 0,0470 | 0,1658 | 0,1964 | 18 | 0,40 |
+
+
+[Capture de l'évolution du NDCG@10 sur la validation](images/ex3_courbe_NDCG@10.png)
+
+
+On remarque que sm-logq-feat obtient le meilleur NDCG@10 de validation, avec 0,0463. Le modèle sm-logq reste cependant très proche. Les modèles avec logQ sont meilleurs que le modèle sans correction. La popularité seule reste une bonne référence, mais les modèles appris obtiennent de meilleurs résultats de recommandation
+
+&nbsp;
+
+3.3)
+En comparantnsm et sm-logq, on remarque une forte amélioration des résultats:
+- Recall@10 passe de 0,0434 à 0,079
+- NDCG@10 passe de 0,0204 à 0,0394
+La popularité moyenne passe de 0,0493 à 0,1948
+- La part de films populaires passe de 23,25% à 86,16%
+La correction logQ améliore donc beaucoup la précision, mais les recommandations deviennent aussi beaucoup plus populaires
+Cela s'explique par le fait que les négatifs in-batch sont souvent des films populaires, car ils apparaissent plus souvent dans les intéractions. La correction modifie leur poids dans le calcul de la perte et change donc les recommandations obtenues
+
+&nbsp;
+
+3.4)
+Avec les features, le Recall@20 sur les films peu populaires passe de 0,0533 à 0,057. Le résultat s'améliore donc légèrement. Le Recall@20 global reste presque identique : 0,1387 sans features contre 0,1386 avec features. Les features peuvent aider pour le cold-start, car elles apportent des informations sur les films même lorsqu'ils ont peu d'interactions. On peut donc dire qu'elles améliorent un peu les recommandations de films peu populaires, mais qu'elles n'apportent pas une grande amélioration des résultats globaux
+
+&nbsp;
+
+3.5)
+Les listes obtenues avec FAISS sont identiques à celles de PyTorch pour 100% des utilisateurs. Le Recall@10 est de 0,079
+Les temps de recherche sont :
+- Recherche en lot de 6040 utilisateurs : 1602 ms
+- Temps par utilisateur dans le lot : 265,2 µm
+- Recherche d'un seul utilsateur : 0,387 ms
+La recherche en lot demande jusqu'à 2 323 voisins, car cetains utilisateurs ont déjà vu beaucoup de films (jusqu'à 2 313). Il faut récupérer plus de 10 films pour pouvoir retirer ceux qui ont déjà été vus et garder 10 recommandations. Ce filtrage demande de calculer et de trier beaucoup plus de résultats. Un index exact suffit ici, car le catalogue ne contient que 3706 films. En revanche, avec 10 millions d'articles, la recherche exacte serait beaucoup trop coûteuse en temps et en caclul. Un index approximatif serait alors plus adapté.
+
+&nbsp;
+
+3.6)
+Voici les résultats de l'index IVF selon le nombre de recherches effectuées dans les groupes (nprobe) :
+
+| nprobe | Rappel de l'index | Temps par requête |
+| ----- | :---: | :---: |
+| 1 | 41,83 % | 2,7 µs |
+| 2 | 63,16 % | 2,7 µs |
+| 4 | 82,17 % | 2,7 µs |
+| 8 | 93,15 % | 2,4 µs |
+| 16 | 98,35 % | 2,5 µs |
+| 64 | 100 % | 6,6 µs |
+
+Plus le nombre de groupes explorés augmente, plus le rappel se rapproche de 100 %. En contrepartie, le temps de recherche augmente. Je choisirais nprobe = 16, car il permet d'obtenir 98,35 % de rappel avec seulement 2,5 µs par requête. C'est un bon compromis entre rapidité et précision, avec un rappel presque identique à celui de l'index exact
+
+&nbsp;
+
