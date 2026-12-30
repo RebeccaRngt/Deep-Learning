@@ -20,10 +20,10 @@ def softmax_in_batch(u, v, item_ids, tau=0.1, log_q=None):
 def bce(s_pos, s_neg):
     """Pointwise : chaque film observé a l'étiquette 1, chaque film tiré au hasard l'étiquette 0."""
     logits = torch.cat([s_pos, s_neg])
-    labels = torch.cat([torch.ones_like(s_pos), ________])
+    labels = torch.cat([torch.ones_like(s_pos), torch.zeros_like(s_neg)])
     return F.binary_cross_entropy_with_logits(logits, labels)
 
 
 def bpr(s_pos, s_neg):
     """Pairwise (Rendle et al., 2009) : −ln σ(s_ui − s_uj) ; la régularisation est dans l'optimiseur."""
-    return -F.logsigmoid(________).mean()
+    return -F.logsigmoid(s_pos - s_neg).mean()

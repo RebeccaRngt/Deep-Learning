@@ -166,3 +166,53 @@ Plus le nombre de groupes explorés augmente, plus le rappel se rapproche de 100
 
 &nbsp;
 
+## Exercice 4 : Pointwise, pairwise, listwise
+
+&nbsp;
+
+4.1)
+J'ai calculé la moyenne et l'écart-type des trois graines (0, 1 et 2)
+
+| Perte | NDCG@10 | Recall@10 | Popuarité moyenne |
+| ----- | :---: | :---: | :---: |
+| BCE | 0,0317 ± 0,0017 | 0,0662 ± 0,0035 | 0,2227 |
+| BPR | 0,0312 ± 0,0006 | ,063
+0 ± 0,0008 | 0,1697 |
+| Softmax | 0,0206 ± 0,0002 | 0,0437 ± 0,0020 | 0,0480 |
+| Softmax + logQ | 0,0396 ± 0,0002 | 0,0810 ± 0,0017 | 0,1949 |
+
+Les résultats montrent que Softmax + logQ est la meilleur méthode pour le NDCG@10 et le Recall@10. Les différences entre les pertes sont généralement plus importantes que les différences entre les graines. Par exemple, Softmax + logQ obtient un NDCG@10 supérieur de 0,079 à celui de BCE. Les écarts entres les graines restent assez faibles. Les résultats sont donc plutôt stables
+
+&nbsp;
+
+4.2)
+Chaque perte n'utilise pas le ême nombre de négatifs :
+- BCE : 1 négatif par positif
+- BPR : 1 négatif par positif pour former un triplet
+- Softmax : 511 négatifs par positif avec un bacth de 512
+- Softmax : 511 négatifs aussi mais avec une correction logQ
+Softmax utilise beaucoup plus de négatifs que BCE et BPR. CEla peut expliquer ses meilleurs résultats losqu'on ajoute logQ : le modèle compare chaque positif à beaucoup plus de films. La correction logQ permet aussi de mieux prendre en compte la fréquence des films dans les négatifs du batch
+
+
+&nbsp;
+
+4.3)
+[Capture de la courbe train/easy_frac de BPR](images/ex4_courbe_train_easy_frac.png)
+
+On remarque que les paires faciles augmentent rapidement au début, puis se stabilisent autour 90,7 %. Cela signifie que le modèle apprend rapidemment à distinguer les films positifs des films négatifs faciles. Le problème est que les paires faciles n'apportent presque plus d'informations au modèle. Il reste surtout des paires difficiles à apprendre. C'est le même problème que les triplets faciles vus en séance 7. Pour améliorer cela, je proposerais d'utiliser des négatifs plus difficiles , afin que le modèle continue à apprendre des exemples intéressants
+
+&nbsp;
+
+4.4)
+Le classement obtenu avec 100 négatifs échantillonés :
+
+| Perte | NR@10_s100 |
+| ----- | :---: |
+| Softmax + logQ | 0,7008 |
+| BCE | 0,6753 |
+| BPR | 0,6543 |
+| Softmax | 0,5205 |
+
+Le classement reste le même qu'avec le Recall@10 et le NDCG@10 su tout le catalogue. Softmax + logQ reste donc le meilleur modèle, tandis que Softmax sans correction obtient les moins bons résultats. Cependant, les valeurs de HR@10_s100 sont beaucoup plus élevées que celle du Recall@10 sur tout le catalogue. Comme l'expliquent Krichene et Rendle (2020) l'évaliuation avec des négatifs échantillonés peut donner une image différente des performances réelles. Elle dépend aussi du choix des négatifs et de leur nombre
+
+&nbsp;
