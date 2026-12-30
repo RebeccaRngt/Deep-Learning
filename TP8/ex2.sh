@@ -16,4 +16,4 @@ python -u baselines.py --model pop --no-filter          # question 2.3
 python -u baselines.py --model const                    # question 2.4 : ex aequo comptés contre le modèle
 python -u baselines.py --model const --ties optimistic  # question 2.4 : ex aequo ignorés
 # Bonus (à la maison) : EASE, λ choisi sur la validation
-# python -u baselines.py --model ease
+python -u baselines.py --model ease
